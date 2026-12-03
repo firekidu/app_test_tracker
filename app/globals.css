@@ -1,7 +1,7 @@
 :root {
-  --ink: #172033;
-  --muted: #4b5567;
-  --muted-2: #8a93a1;
+  --ink: #0b1220;
+  --muted: #343d4c;
+  --muted-2: #6b7483;
   --line: #dde1e8;
   --ground: #f4f5f7;
   --surface: #ffffff;
@@ -442,8 +442,8 @@ table.sheet { font-size: 14px; line-height: 1.5; }
 /* ---------- night mode ---------- */
 .theme-float { position: fixed; top: 14px; right: 14px; }
 html[data-theme='dark'] {
-  --ink: #e4e8ef;
-  --muted: #a4adbb;
+  --ink: #f3f5f9;
+  --muted: #c7ced9;
   --muted-2: #7f8897;
   --line: #2c3442;
   --ground: #0f141c;
@@ -480,3 +480,10 @@ html[data-theme='dark'] .overlay, html[data-theme='dark'] .dialog-wrap { backgro
 html[data-theme='dark'] .chip, html[data-theme='dark'] .status-pill { filter: saturate(0.9) brightness(0.92); }
 html[data-theme='dark'] .mcard .status-tag { background: rgba(23, 29, 39, 0.92); color: var(--ink); }
 html[data-theme='dark'] input[type='date']::-webkit-calendar-picker-indicator { filter: invert(0.85); }
+
+/* darker, bolder text and numbers */
+table.sheet td, .cell-title, .name-btn, .rcard { font-weight: 500; }
+.sheet .rn { color: var(--ink); font-weight: 600; }
+.sheet thead tr.names th { color: var(--ink); font-weight: 700; }
+.sheet td.notes, .legend .cnt, .mini-bar .n, .fchip .n, .more, .table-foot, .card-label { color: var(--ink); }
+.big, .legend .cnt, .mini-bar .n, .sheet td .mono { font-weight: 600; }

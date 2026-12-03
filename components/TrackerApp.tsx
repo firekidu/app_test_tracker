@@ -819,9 +819,7 @@ function SheetTable({
                   <button type="button" className="clear-filters" onClick={() => setCf({})} aria-label="Clear column filters" title="Clear all column filters">
                     <X className="icon" />
                   </button>
-                ) : (
-                  '1'
-                )}
+                ) : null}
               </th>
               {COLS.map((c) => {
                 const v = cf[c.letter] ?? '';
