@@ -4,7 +4,7 @@ import { ArrowLeft, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeLogEntry } from '@/lib/types';
-import { AppIcon, api } from './ui';
+import { AppIcon, api, shownRow } from './ui';
 
 /** Every change in the tracker: when, which row and cell, old → new value, and who. */
 export default function ActivityLog() {
@@ -17,7 +17,7 @@ export default function ActivityLog() {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get('row')) setRow(p.get('row')!);
+    if (p.get('row')) setRow(String(shownRow(p.get('row')!)));
     api<ChangeLogEntry[]>('GET', '/api/changes').then(setItems, (e) => setError((e as Error).message));
   }, []);
 
@@ -29,7 +29,7 @@ export default function ActivityLog() {
       (e) =>
         (!field || e.field === field) &&
         (!who || e.by === who) &&
-        (!row || e.sheetRow === row.trim()) &&
+        (!row || String(shownRow(e.sheetRow)) === row.trim()) &&
         (!t || `${e.bug} ${e.from} ${e.to} ${e.note}`.toLowerCase().includes(t)),
     );
   }, [items, q, field, who, row]);
@@ -37,7 +37,7 @@ export default function ActivityLog() {
   function exportCsv() {
     const head = ['Timestamp', 'Row', 'Bug', 'Field', 'From', 'To', 'By', 'Source', 'Note'];
     const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-    const csv = [head, ...shown.map((e) => [e.timestamp, e.sheetRow, e.bug, e.field, e.from, e.to, e.by, e.source, e.note])].map((r) => r.map((v) => esc(v ?? '')).join(',')).join('\n');
+    const csv = [head, ...shown.map((e) => [e.timestamp, String(shownRow(e.sheetRow)), e.bug, e.field, e.from, e.to, e.by, e.source, e.note])].map((r) => r.map((v) => esc(v ?? '')).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
     a.download = 'smprd-activity-log.csv';
@@ -106,7 +106,7 @@ export default function ActivityLog() {
                     <td className="mono" style={{ whiteSpace: 'nowrap', fontSize: 12 }}>
                       {e.timestamp}
                     </td>
-                    <td className="mono">{e.sheetRow}</td>
+                    <td className="mono">{shownRow(e.sheetRow)}</td>
                     <td style={{ maxWidth: 260 }}>
                       <span className="clamp2">{e.bug}</span>
                     </td>

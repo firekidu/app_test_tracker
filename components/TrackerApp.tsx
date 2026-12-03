@@ -37,6 +37,7 @@ import {
   PRIORITIES,
   PriorityChip,
   STATUS_EDIT_ORDER,
+  shownRow,
   STATUS_ORDER,
   STATUS_STYLE,
   StatusChip,
@@ -197,7 +198,7 @@ function Tracker() {
       if (f.owner && !ownerMatches(x, f.owner)) return false;
       if (q) {
         const hay = [x.title, x.notes, x.reporter, x.reporterRaw, x.owner, x.ownerRaw, x.status, x.priority, x.reportedDate, x.endDate, x.milestone, x.deliverable, ...x.media.map((m) => `${m.name} ${m.caption ?? ''}`)].join('\n').toLowerCase();
-        if (!hay.includes(q) && String(x.rowNumber) !== q.replace(/^row\s*/, '')) return false;
+        if (!hay.includes(q) && String(shownRow(x.rowNumber)) !== q.replace(/^row\s*/, '')) return false;
       }
       return true;
     });
@@ -223,7 +224,7 @@ function Tracker() {
     try {
       const r = await api<{ row: Row; movedFrom?: number; changed: { field: string; from: string; to: string }[] }>('PATCH', `/api/rows/${row.rowNumber}`, { rowKey: row.rowKey, changes });
       const n = r.row?.rowNumber ?? row.rowNumber;
-      if (r.changed.length) toast(`Row ${n}: ${r.changed.map((c) => `${c.field} → ${c.to || '(blank)'}`).join(', ')}`);
+      if (r.changed.length) toast(`Row ${shownRow(n)}: ${r.changed.map((c) => `${c.field} → ${c.to || '(blank)'}`).join(', ')}`);
       if (r.movedFrom) toast(`Row moved: ${r.movedFrom} → ${n}`);
       if (f.row === row.rowNumber && n !== row.rowNumber) update({ row: n });
       await refresh(true);
@@ -258,7 +259,7 @@ function Tracker() {
   async function doDeleteRow(r: Row) {
     try {
       const res = await api<{ deleted: number; mediaRemoved: number }>('DELETE', `/api/rows/${r.rowNumber}`, { rowKey: r.rowKey });
-      toast(`Row ${res.deleted} deleted${res.mediaRemoved ? ` with ${res.mediaRemoved} file${res.mediaRemoved > 1 ? 's' : ''}` : ''}.`);
+      toast(`Row ${shownRow(res.deleted)} deleted${res.mediaRemoved ? ` with ${res.mediaRemoved} file${res.mediaRemoved > 1 ? 's' : ''}` : ''}.`);
       if (f.row) update({ row: null, media: null });
       await refresh(true);
     } catch (e) {
@@ -386,7 +387,7 @@ function Tracker() {
       )}
       {confirmRowDel && (
         <ConfirmDialog
-          title={`Delete row ${confirmRowDel.rowNumber}`}
+          title={`Delete row ${shownRow(confirmRowDel.rowNumber)}`}
           message={`Delete “${confirmRowDel.title.slice(0, 120)}”${confirmRowDel.media.length ? ` and its ${confirmRowDel.media.length} photo/video file${confirmRowDel.media.length > 1 ? 's' : ''}` : ''}? Rows below move up by one. The deletion is recorded in the Activity log. This cannot be undone.`}
           confirmLabel="Delete row"
           danger
@@ -400,7 +401,7 @@ function Tracker() {
           onClose={() => setAddOpen(false)}
           onAdded={async (n, rowKey, files) => {
             setAddOpen(false);
-            toast(`Row ${n} added${files.length ? ` – uploading ${files.length} file${files.length > 1 ? 's' : ''}` : ''}.`);
+            toast(`Row ${shownRow(n)} added${files.length ? ` – uploading ${files.length} file${files.length > 1 ? 's' : ''}` : ''}.`);
             if (files.length) uploads.addFiles({ rowNumber: n, rowKey }, files);
             update({ status: 'all', owner: '', priority: '', q: '' });
             await refresh(true);
@@ -537,7 +538,7 @@ function ProgressCards({ data, status, setStatus }: { data: SheetPayload; status
   const openMax = Math.max(1, ...Object.values(s.openBreakdown));
   const rowsText = (ns: number[]) => {
     if (!ns.length) return '';
-    const sorted = [...ns].sort((a, b) => a - b);
+    const sorted = ns.map((n) => n - 1).sort((a, b) => a - b);
     const contiguous = sorted.every((n, i) => i === 0 || n === sorted[i - 1] + 1);
     return contiguous && sorted.length > 2 ? `Rows ${sorted[0]}–${sorted[sorted.length - 1]}` : `Row${sorted.length > 1 ? 's' : ''} ${sorted.join(', ')}`;
   };
@@ -799,7 +800,7 @@ function SheetTable({
     const e = r.edits?.[field] ?? (OLD[field] ? r.edits?.[OLD[field]] : undefined);
     return e ? `Last edited by ${e.by} · ${e.at}` : undefined;
   };
-  const nums = rows.map((r) => r.rowNumber);
+  const nums = rows.map((r) => r.rowNumber - 1);
   const a = nums.length ? Math.min(...nums) : 0;
   const b = nums.length ? Math.max(...nums) : 0;
   return (
@@ -857,7 +858,7 @@ function SheetTable({
             {rows.map((r) => (
               <tr key={`${r.rowNumber}-${r.rowKey}`} data-row={r.rowNumber} className={highlight === r.rowNumber ? 'hl' : ''}>
                 <th className="rn" scope="row">
-                  {r.rowNumber}
+                  {shownRow(r.rowNumber)}
                   {textEdit && (
                     <button type="button" className="row-del" onClick={() => onDelete(r)} aria-label={`Delete row ${r.rowNumber}`} title="Delete row">
                       <Trash2 className="icon" />
@@ -921,7 +922,7 @@ function SheetTable({
       <div className="table-foot">
         <span>
           {rows.length
-            ? `Showing ${rows.length} of ${data.stats.total} ${data.stats.total === 1 ? 'row' : 'rows'} · sheet ${a === b ? `row ${a}` : `rows ${a}–${b}`}`
+            ? `Showing ${rows.length} of ${data.stats.total} ${data.stats.total === 1 ? 'row' : 'rows'} · ${a === b ? `row ${a}` : `rows ${a}–${b}`}`
             : `Showing 0 of ${data.stats.total} ${data.stats.total === 1 ? 'row' : 'rows'}`} · same columns and order as the original sheet, plus Media
         </span>
         <span>{data.sync.mode === 'google' ? 'Edits here write back to Sheet1 · files are stored in Google Drive' : 'Saved in the tracker database · files are stored on the server'}</span>
@@ -1145,7 +1146,7 @@ function PhoneView({
         {rows.map((r) => (
           <article className="rcard" key={`${r.rowNumber}-${r.rowKey}`} data-row={r.rowNumber}>
             <div className="top">
-              <span className="rn">Row {r.rowNumber}</span>
+              <span className="rn">Row {shownRow(r.rowNumber)}</span>
               <StatusChip status={r.status} />
               <PriorityChip priority={r.priority} />
             </div>

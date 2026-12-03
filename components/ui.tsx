@@ -2,6 +2,12 @@
 import { ChevronDown, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 
+/** Row number people see: the sheet's header is row 1, so the first change request shows as 1. */
+export function shownRow(sheetRow: number | string): number | string {
+  const n = Number(sheetRow);
+  return String(sheetRow).trim() !== '' && Number.isInteger(n) ? n - 1 : sheetRow;
+}
+
 export const STATUS_STYLE: Record<string, { text: string; bg: string; bar: string }> = {
   Completed: { text: '#166B43', bg: '#DDF3E6', bar: '#2E9E63' },
   'Feature existing': { text: '#0B6267', bg: '#DDF1F1', bar: '#3BA3A8' },

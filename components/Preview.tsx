@@ -2,7 +2,7 @@
 import { ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, Loader2, Maximize, Pause, Play, Trash2, Video, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { MediaSummary, Row } from '@/lib/types';
-import { fmtBytes, fmtDuration, prettyDate, trapTab } from './ui';
+import { fmtBytes, fmtDuration, prettyDate, shownRow, trapTab } from './ui';
 
 function VideoPlayer({ m }: { m: MediaSummary }) {
   const v = useRef<HTMLVideoElement>(null);
@@ -154,7 +154,7 @@ export default function Preview({
             </span>
           </div>
           <div className="t2">
-            Row {row.rowNumber} · {row.title}
+            Row {shownRow(row.rowNumber)} · {row.title}
           </div>
         </div>
         <div className="r">

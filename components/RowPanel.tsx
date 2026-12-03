@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeLogEntry, MediaSummary, Person, Row } from '@/lib/types';
 import { NamePicker } from './NamePicker';
 import type { Uploads } from './useUploads';
-import { ChipSelect, Dialog, isoFromUk, ukDate, PRIORITIES, PriorityChip, STATUS_EDIT_ORDER, StatusChip, api, fmtBytes, fmtDuration, prettyDate, trapTab } from './ui';
+import { ChipSelect, Dialog, isoFromUk, ukDate, PRIORITIES, PriorityChip, STATUS_EDIT_ORDER, StatusChip, shownRow, api, fmtBytes, fmtDuration, prettyDate, trapTab } from './ui';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,video/mp4,video/quicktime,.mov';
 
@@ -119,7 +119,7 @@ export default function RowPanel({
       >
         <div className="panel-head">
           <span className="mono muted" style={{ fontSize: 12.5 }}>
-            Row {row.rowNumber} · Sheet1
+            Row {shownRow(row.rowNumber)}
           </span>
           <button type="button" className="icon-btn plain" onClick={onClose} aria-label="Close panel">
             <X className="icon" />
@@ -318,7 +318,7 @@ function EditDetailsDialog({ row, onClose, onSave }: { row: Row; onClose: () => 
   const [v, setV] = useState({ title: row.title, reportedDate: row.reportedDate, endDate: row.endDate, milestone: row.milestone, deliverable: row.deliverable, notes: row.notes });
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV({ ...v, [k]: e.target.value });
   return (
-    <Dialog title={`Edit row ${row.rowNumber}`} onClose={onClose}>
+    <Dialog title={`Edit row ${shownRow(row.rowNumber)}`} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();

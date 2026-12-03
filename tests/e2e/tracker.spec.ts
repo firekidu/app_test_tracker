@@ -78,7 +78,7 @@ test('4 · Status → Completed fills End date and updates the cards', async ({ 
   await signIn(page, ADMIN, NEWPW);
   await page.click('tr[data-row="85"] button[aria-label^="Row 85 status"]');
   await page.click('tr[data-row="85"] [role=option]:has-text("Completed")');
-  await expect(page.locator('.toast').first()).toContainText('Row 85: Status → Completed, End date →');
+  await expect(page.locator('.toast').first()).toContainText('Row 84: Status → Completed, End date →');
   await expect(page.locator('tr[data-row="85"] td').nth(5)).toHaveText(/\d{2}\/\d{2}\/\d{4}/);
   await expect(page.locator('.cards .card').first()).toContainText('67 of 86 completed');
 });
@@ -193,7 +193,7 @@ test('inline edit: End date, Milestone, Deliverable, Notes from the table, with 
   await row.locator('button[aria-label^="Row 20 End date"]').click();
   await page.locator('input[aria-label="Row 20 End date"]').fill('2026-12-03'); // calendar input
   await page.keyboard.press('Enter');
-  await expect(page.locator('.toast').first()).toContainText('Row 20: End date → 03/12/2026');
+  await expect(page.locator('.toast').first()).toContainText('Row 19: End date → 03/12/2026');
   await row.locator('button[aria-label^="Row 20 Milestone"]').click();
   await page.locator('input[aria-label="Row 20 Milestone"]').fill('M9');
   await page.keyboard.press('Enter');
@@ -237,7 +237,7 @@ test('delete a row: confirmation, rows move up, logged in the Activity log', asy
   await page.locator('tr[data-row="3"]').hover();
   await page.click('button[aria-label="Delete row 3"]');
   await page.click('.dialog button:has-text("Delete row")');
-  await expect(page.locator('.toast').first()).toContainText('Row 3 deleted');
+  await expect(page.locator('.toast').first()).toContainText('Row 2 deleted');
   await expect(page.locator('table.sheet tbody tr')).toHaveCount(86);
   await expect(page.locator('tr[data-row="3"] .cell-title')).not.toHaveText(title);
   await page.goto('/activity');
@@ -314,7 +314,7 @@ test('opens filtered to In progress + TBD; All shows every row', async ({ page }
   const statuses = await page.locator('table.sheet tbody tr td:nth-of-type(4)').allInnerTexts();
   expect(statuses.length).toBeGreaterThan(0);
   for (const t of statuses) expect(['In progress', 'TBD']).toContain(t.trim());
-  await expect(page.locator('.table-foot')).toContainText(new RegExp(`Showing ${statuses.length} of \\d+ rows · sheet rows? \\d+`));
+  await expect(page.locator('.table-foot')).toContainText(new RegExp(`Showing ${statuses.length} of \\d+ rows · rows? \\d+`));
   await page.click('.toolbar .fchip:has-text("All")');
   await expect(page).toHaveURL(/status=all/);
   await expect.poll(() => page.locator('table.sheet tbody tr').count()).toBeGreaterThan(statuses.length);
