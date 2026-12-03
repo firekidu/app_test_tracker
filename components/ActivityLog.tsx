@@ -1,4 +1,5 @@
 'use client';
+import ThemeToggle from './ThemeToggle';
 import { ArrowLeft, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -54,6 +55,7 @@ export default function ActivityLog() {
           </div>
         </div>
         <div className="actions">
+          <ThemeToggle />
           <button type="button" className="btn" onClick={exportCsv} disabled={!shown.length}>
             <Download className="icon" /> Export
           </button>

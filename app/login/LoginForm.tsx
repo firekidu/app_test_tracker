@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import ThemeToggle from '@/components/ThemeToggle';
 import { AppIcon, PasswordInput } from '@/components/ui';
 
 export default function LoginForm() {
@@ -35,6 +36,7 @@ export default function LoginForm() {
 
   return (
     <main className="auth-page">
+      <ThemeToggle className="icon-btn theme-float" />
       <form className="auth-card" onSubmit={submit} noValidate>
         <div className="auth-brand">
           <AppIcon />

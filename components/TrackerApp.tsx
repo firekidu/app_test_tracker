@@ -25,6 +25,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaSummary, Row, SheetPayload } from '@/lib/types';
 import { NamePicker } from './NamePicker';
+import ThemeToggle from './ThemeToggle';
 import Preview from './Preview';
 import RowPanel from './RowPanel';
 import { useUploads } from './useUploads';
@@ -53,6 +54,17 @@ import {
 /** Status filter applied when the URL has none: In progress + TBD. */
 const DEFAULT_STATUS = 'active';
 const ACTIVE_STATUSES = ['In progress', 'TBD'];
+/** The only names offered in the Change owner filters (besides All and No owner). */
+const OWNER_FILTER_NAMES = ['Jamsheed', 'Bunays', 'Adhil'];
+/** Owner filter match: "-" = blank owner; a name matches case-insensitively, also by first name ("Adhil K"). */
+function ownerMatches(r: Row, v: string): boolean {
+  if (v === '-') return !r.ownerRaw.trim();
+  const want = v.trim().toLowerCase();
+  return [r.owner, r.ownerRaw].some((o) => {
+    const have = o.trim().toLowerCase();
+    return have === want || have.split(/\s+/)[0] === want;
+  });
+}
 
 type Filters = { status: string; owner: string; priority: string; q: string; newest: boolean; row: number | null; media: string | null };
 
@@ -182,8 +194,7 @@ function Tracker() {
       if (effectiveStatus === 'Other' && STATUS_ORDER.includes(x.status)) return false;
       if (!['all', 'open', 'active', 'Other'].includes(effectiveStatus) && x.status !== effectiveStatus) return false;
       if (f.priority && x.priority !== f.priority) return false;
-      if (f.owner === '-' && x.ownerRaw.trim()) return false;
-      if (f.owner && f.owner !== '-' && x.owner !== f.owner) return false;
+      if (f.owner && !ownerMatches(x, f.owner)) return false;
       if (q) {
         const hay = [x.title, x.notes, x.reporter, x.reporterRaw, x.owner, x.ownerRaw, x.status, x.priority, x.reportedDate, x.endDate, x.milestone, x.deliverable, ...x.media.map((m) => `${m.name} ${m.caption ?? ''}`)].join('\n').toLowerCase();
         if (!hay.includes(q) && String(x.rowNumber) !== q.replace(/^row\s*/, '')) return false;
@@ -293,7 +304,6 @@ function Tracker() {
   const rowLink = (n: number) => `https://docs.google.com/spreadsheets/d/${data.sheetId}/edit#gid=${data.sheetGid ?? 0}&range=A${n}`;
   const openRow = (n: number) => update({ row: n, media: null }, true);
   const openMedia = (row: Row, m: MediaSummary) => update({ row: row.rowNumber, media: m.fileId }, true);
-  const peopleNames = data.people.filter((p) => p.active).map((p) => p.name);
 
   return (
     <>
@@ -314,7 +324,7 @@ function Tracker() {
         ) : (
           <>
             <ProgressCards data={data} status={effectiveStatus} setStatus={(s) => update({ status: s === effectiveStatus ? 'all' : s })} />
-            <Toolbar data={data} f={f} status={effectiveStatus} update={update} peopleNames={peopleNames} />
+            <Toolbar data={data} f={f} status={effectiveStatus} update={update} />
             <SheetTable
               data={data}
               rows={rows}
@@ -511,6 +521,7 @@ function Header({ data, sheetUrl, canEdit, onAdd }: { data: SheetPayload; sheetU
             </button>
           </>
         )}
+        <ThemeToggle />
         <AccountMenu data={data} />
       </div>
     </header>
@@ -661,7 +672,7 @@ function chipCount(data: SheetPayload, v: string) {
   return data.stats.byStatus[v] ?? 0;
 }
 
-function Toolbar({ data, f, status, update, peopleNames }: { data: SheetPayload; f: Filters; status: string; update: (p: Partial<Filters>) => void; peopleNames: string[] }) {
+function Toolbar({ data, f, status, update }: { data: SheetPayload; f: Filters; status: string; update: (p: Partial<Filters>) => void }) {
   const [q, setQ] = useState(f.q);
   useEffect(() => setQ(f.q), [f.q]);
   useEffect(() => {
@@ -692,13 +703,13 @@ function Toolbar({ data, f, status, update, peopleNames }: { data: SheetPayload;
       <label>
         <span className="sr-only">Change owner</span>
         <select className="input" value={f.owner} onChange={(e) => update({ owner: e.target.value })} aria-label="Change owner">
-          <option value="">Change owner: Anyone</option>
-          {peopleNames.map((n) => (
+          <option value="">Change owner: All</option>
+          <option value="-">No owner</option>
+          {OWNER_FILTER_NAMES.map((n) => (
             <option key={n} value={n}>
               {n}
             </option>
           ))}
-          <option value="-">No owner</option>
         </select>
       </label>
       <label>
@@ -820,8 +831,10 @@ function SheetTable({
                     ? PRIORITIES.map((p) => ({ v: p, l: p }))
                     : c.letter === 'D'
                       ? statuses.map((x) => ({ v: x, l: statusLabel(x) }))
-                      : c.letter === 'C' || c.letter === 'H'
-                        ? [...(c.letter === 'H' ? [{ v: '-', l: 'No owner' }] : []), ...names.map((n) => ({ v: n, l: n }))]
+                      : c.letter === 'H'
+                        ? [{ v: '-', l: 'No owner' }, ...OWNER_FILTER_NAMES.map((n) => ({ v: n, l: n }))]
+                        : c.letter === 'C'
+                        ? names.map((n) => ({ v: n, l: n }))
                         : c.letter === 'K'
                           ? [
                               { v: 'yes', l: 'Has media' },
@@ -933,7 +946,7 @@ function filterByColumns(rows: Row[], cf: Record<string, string>): Row[] {
         case 'E': return has(r.reportedDate, v);
         case 'F': return has(r.endDate, v);
         case 'G': return has(r.milestone, v);
-        case 'H': return v === '-' ? !r.ownerRaw.trim() : r.owner === v;
+        case 'H': return ownerMatches(r, v);
         case 'I': return has(r.deliverable, v);
         case 'J': return has(r.notes, v);
         case 'K': return v === 'yes' ? r.media.length > 0 : r.media.length === 0;
@@ -1182,7 +1195,7 @@ function AddRowDialog({ data, onClose, onAdded }: { data: SheetPayload; onClose:
   const fileIn = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('Medium');
-  const [status, setStatus] = useState('TBD');
+  const [status, setStatus] = useState('In progress');
   const [reporter, setReporter] = useState(data.people.some((p) => p.name === data.me.name) ? data.me.name : '');
   const [owner, setOwner] = useState('');
   const [notes, setNotes] = useState('');

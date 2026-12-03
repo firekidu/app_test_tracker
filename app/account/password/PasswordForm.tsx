@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
+import ThemeToggle from '@/components/ThemeToggle';
 import { AppIcon, PasswordInput } from '@/components/ui';
 
 export default function PasswordForm({ forced, minLength, name }: { forced: boolean; minLength: number; name: string }) {
@@ -38,6 +39,7 @@ export default function PasswordForm({ forced, minLength, name }: { forced: bool
 
   return (
     <main className="auth-page">
+      <ThemeToggle className="icon-btn theme-float" />
       <form className="auth-card" onSubmit={submit} noValidate>
         <div className="auth-brand">
           <AppIcon />

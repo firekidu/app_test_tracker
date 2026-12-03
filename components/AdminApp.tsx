@@ -1,4 +1,5 @@
 'use client';
+import ThemeToggle from './ThemeToggle';
 import { ArrowLeft, CheckCircle2, Copy, RefreshCw, X, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -152,6 +153,7 @@ function Admin({ me }: { me: { username: string; displayName: string } }) {
           </div>
         </div>
         <div className="actions">
+          <ThemeToggle />
           <Link className="btn" href="/">
             <ArrowLeft className="icon" /> Back to the sheet
           </Link>
